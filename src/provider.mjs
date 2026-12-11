@@ -213,7 +213,8 @@ export async function dispatch(config, api, {
     }
     if (sprite && record?.retirement) throw new ProviderError('Retirement is unresolved; confirm deletion before resuming this Orb');
     if (!sprite) {
-      sprite = await api.request('POST', '/sprites', { name: c.name, url_settings: { auth: 'sprite' } });
+      // Omit url_settings so restricted tokens can create Sprites; Sprites defaults new Sprites to private.
+      sprite = await api.request('POST', '/sprites', { name: c.name });
       if (Array.isArray(sprite)) sprite = sprite.find(event => event.type === 'sprite');
       if (sprite?.data?.id) sprite = sprite.data;
       if (!sprite?.id || sprite.organization !== c.org || sprite.name !== c.name) throw new ProviderError('Unexpected Sprite creation identity; inspect before retrying');

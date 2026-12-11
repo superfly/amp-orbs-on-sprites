@@ -58,7 +58,7 @@ test('spawn reuses one Sprite and replaces bootstrap with a fresh token', async 
   assert.equal(f.api.service.process.argv[0], '/usr/bin/sudo');
   assert.ok(f.api.service.process.argv.includes('user'));
   assert.equal(f.api.service.http_port, undefined);
-  assert.equal(f.api.calls.find(c => c.path === '/sprites').body.url_settings.auth, 'sprite');
+  assert.deepEqual(f.api.calls.find(c => c.path === '/sprites').body, { name: f.api.sprite.name });
   assert.ok(f.logs.every(s => !s.includes('secret')));
   const files = await readdir(join(f.dir, 'test'));
   const saved = await readFile(join(f.dir, 'test', files[0]), 'utf8');
