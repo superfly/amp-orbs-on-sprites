@@ -80,10 +80,11 @@ explicitly requests another build; rerun without it to resume a pending deploy.
   runtime, and each contract rejects the other's fields. Macaroon parent
   credentials mint a child with explicit action restrictions; the opaque saved
   login rejects that request with HTTP 400 and takes prefix/expiry policy
-  restrictions instead. The installer tries the child request first and falls
-  back to the policy request only on HTTP 400. The installer
-  always lists the new token back, confirms its stored `name_prefix` equals the
-  requested prefix whether or not the create response carried `expires_at`,
+  restrictions with `sprite.full_access` privileges instead. The installer tries
+  the child request first and falls back to the policy request only on HTTP 400.
+  The installer always lists the new token back, confirms its stored
+  `name_prefix` equals the requested prefix (and `sprite.full_access` for a
+  policy token) whether or not the create response carried `expires_at`,
   records its ID for later revocation, and verifies token administration is
   denied before storing the credential.
   Its requested lifetime is 90 days and may be limited by its parent. Expiry

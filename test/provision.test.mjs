@@ -94,33 +94,38 @@ test('token issuance confirms restrictions through metadata when response omits 
   assert.equal(issued.name_prefix,'amp-test-');assert.equal(issued.mint_ttl,0);assert.equal(issued.policy,undefined);
 });
 
-test('an opaque parent that rejects child-token fields gets the policy-only request',async()=>{
+test('an opaque parent that rejects child-token fields gets the policy request with sprite.full_access',async()=>{
   const {FlyPlatform}=await import('../provision/fly-platform.mjs');
-  const mint=(status)=>{
+  const mint=(status,{privileges=['sprite.full_access']}={})=>{
     const p=new FlyPlatform({root:'.',directory:'.'});
-    const posts=[];let description;
+    const posts=[],deleted=[];let description;
     p.sprites={request:async(method,path,body)=>{
       if(method==='POST'){
         posts.push(body);description=body.description;
         if(body.sprites||body.ttl||body.name_prefix||'mint_ttl' in body)throw Object.assign(Error('rejected'),{status});
         return {token:'opaque-test'};
       }
-      return {tokens:[{id:'policy-token',description,policy:body?.policy||{name_prefix:'amp-test-',expires_at:'future'}}]};
+      if(method==='DELETE'){deleted.push(path);return {};}
+      return {tokens:[{id:'policy-token',description,policy:{name_prefix:'amp-test-',expires_at:'future'},privileges}]};
     }};
     p.runtimeClient=()=>({request:async(method,path)=>{
       if(path==='/tokens')throw Object.assign(Error('forbidden'),{status:403});
       return {sprites:[]};
     }});
-    return {p,posts};
+    return {p,posts,deleted};
   };
   const opaque=mint(400);
   const result=await opaque.p.mintCredential(input);
   assert.equal(result.tokenId,'policy-token');assert.equal(result.expiresAt,'future');
   assert.equal(opaque.posts.length,2);
   const [,fallback]=opaque.posts;
-  assert.deepEqual(Object.keys(fallback).sort(),['description','policy']);
+  assert.deepEqual(Object.keys(fallback).sort(),['description','policy','privileges']);
   assert.equal(fallback.policy.name_prefix,'amp-test-');assert.ok(!Number.isNaN(Date.parse(fallback.policy.expires_at)));
+  assert.deepEqual(fallback.privileges,['sprite.full_access']);
   assert.equal(fallback.description,opaque.posts[0].description);
+  const readOnly=mint(400,{privileges:[]});
+  await assert.rejects(readOnly.p.mintCredential(input),/Sprite access was not confirmed/);
+  assert.deepEqual(readOnly.deleted,['/tokens/policy-token']);
   const denied=mint(403);
   await assert.rejects(denied.p.mintCredential(input),e=>e.status===403);
   assert.equal(denied.posts.length,1);

@@ -118,6 +118,7 @@ export class FlyPlatform {
     // saved CLI login) answers that request with HTTP 400, minting nothing, and
     // takes the equivalent prefix/expiry policy restrictions instead.
     let value;
+    let usedPolicy = false;
     try {
       value = await this.sprites.request('POST','/tokens', {
         description, ttl: 90 * 86400, name_prefix: prefix, mint_ttl: 0,
@@ -125,7 +126,11 @@ export class FlyPlatform {
       });
     } catch (error) {
       if (error.status !== 400) throw error;
-      value = await this.sprites.request('POST','/tokens', { description, policy: { name_prefix: prefix, expires_at: expiresAt } });
+      usedPolicy = true;
+      value = await this.sprites.request('POST','/tokens', {
+        description, policy: { name_prefix: prefix, expires_at: expiresAt },
+        privileges: ['sprite.full_access'],
+      });
     }
     const credential = { token: value.token, expiresAt: value.expires_at || value.policy?.expires_at };
     try {
@@ -137,6 +142,7 @@ export class FlyPlatform {
       credential.tokenId = matches[0].id;
       credential.expiresAt ||= matches[0].policy?.expires_at;
       if (!credential.token || !credential.expiresAt || matches[0].policy?.name_prefix !== prefix) throw new ProviderError('Runtime credential restrictions were not confirmed');
+      if (usedPolicy && !matches[0].privileges?.includes('sprite.full_access')) throw new ProviderError('Runtime credential Sprite access was not confirmed');
       const child = this.runtimeClient(credential.token);
       await child.request('GET','/sprites?max_results=1');
       let denied = false;
