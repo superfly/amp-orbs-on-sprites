@@ -3,6 +3,8 @@ export class ApiError extends ProviderError {
   constructor(status) { super(`Sprites API returned HTTP ${status}`); this.status = status; }
 }
 
+export const SPRITES_API_VERSION = '2026-12-01';
+
 // Never include response bodies, request URLs, or fetch errors in diagnostics.
 export class SpritesAPI {
   constructor(token, signal, fetchImpl = fetch) {
@@ -15,7 +17,11 @@ export class SpritesAPI {
     try {
       response = await this.fetch(`https://api.sprites.dev/v1${path}`, {
         method, redirect: 'error',
-        headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          'Content-Type': 'application/json',
+          'Sprites-Api-Version': SPRITES_API_VERSION,
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.any([this.signal, AbortSignal.timeout(45_000)]),
       });

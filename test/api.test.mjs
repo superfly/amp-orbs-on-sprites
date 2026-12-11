@@ -9,6 +9,7 @@ test('auth uses headers and mutations reject redirects', async () => {
   const client = new SpritesAPI('test-token', new AbortController().signal, async (url, options) => {
     assert.equal(url, 'https://api.sprites.dev/v1/sprites');
     assert.equal(options.headers.Authorization, 'Bearer test-token');
+    assert.equal(options.headers['Sprites-Api-Version'], '2026-12-01');
     assert.equal(options.redirect, 'error');
     assert.deepEqual(JSON.parse(options.body), { name: 'test' });
     return Response.json({ id: 'id' }, { status: 201 });

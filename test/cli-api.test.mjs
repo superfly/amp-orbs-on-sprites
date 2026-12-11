@@ -7,6 +7,7 @@ test('saved-login transport uses stdin for secrets and isolates child credential
   const transport = cliFetch({ org: 'alex-ezell', spriteBin: 'sprite' }, (binary, args, options, callback) => {
     assert.equal(binary, 'sprite');
     assert.deepEqual(args.slice(0, 4), ['-o', 'alex-ezell', 'api', '/v1/sprites/test/services/bootstrap']);
+    assert.ok(args.includes('Sprites-Api-Version: 2026-12-01'));
     assert.ok(args.includes('@-'));
     assert.ok(args.every(v => !v.includes('orb-secret')));
     assert.equal(options.env.AMP_ORB_PROVIDER_TOKEN, undefined);

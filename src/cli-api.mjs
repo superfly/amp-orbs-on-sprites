@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { SpritesAPI, ProviderError } from './api.mjs';
+import { SpritesAPI, ProviderError, SPRITES_API_VERSION } from './api.mjs';
 
 export function cliFetch(config, execute = execFile) {
   return async (url, options) => {
@@ -10,6 +10,7 @@ export function cliFetch(config, execute = execFile) {
     const args = ['-o', config.org, 'api', target.pathname + target.search, '--',
       '--silent', '--show-error', '--max-time', '40', '--connect-timeout', '10',
       '--request', options.method, '--header', 'Content-Type: application/json',
+      '--header', `Sprites-Api-Version: ${options.headers?.['Sprites-Api-Version'] || SPRITES_API_VERSION}`,
       '--write-out', '\n__FLY_AMP_HTTP__%{http_code} %{content_type}'];
     if (options.body !== undefined) args.push('--data-binary', '@-');
     const env = { PATH: process.env.PATH, HOME: process.env.HOME };
