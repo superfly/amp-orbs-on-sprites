@@ -12,10 +12,11 @@ You'll need:
 - Git and **Node.js 22 or newer**.
 - A Fly.io account with a payment method on file; setup can create the account,
   but Fly will not create apps for an organization without billing details.
-- An organization with **Sprites 2 enabled**. The original Sprites runtime is
-  not supported. Sprites 2 is not yet enabled everywhere: if setup reports that
-  Sprites access is not ready after you authorize it in the browser, ask Fly
-  support to enable Sprites 2 for that organization, then rerun `./setup`.
+- A Fly.io organization on **Sprites 2**. Sprites 1 is not supported. If setup
+  reports that Sprites access is not ready after you authorize it in the
+  browser, choose a Sprites 2 organization (see
+  [Get access](https://docs.fly.io/sprites/sprites-2/overview#get-access)),
+  then rerun `./setup`.
 - An Amp account. Setup will guide you through signing in if needed.
 
 This integration is experimental. Check the [current limitations](#current-limitations)
@@ -153,3 +154,12 @@ out of the report.
 - [Provider internals and local development](docs/provider.md)
 - [Operations](docs/operations.md)
 - [Testing](docs/testing.md)
+
+## Security
+
+Report vulnerabilities to security@fly.io, not in a public issue. See
+[Fly.io's security policy](https://docs.fly.io/security).
+
+## License
+
+[MIT](LICENSE)
