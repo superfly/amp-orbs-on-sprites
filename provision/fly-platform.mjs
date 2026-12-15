@@ -53,7 +53,7 @@ export class FlyPlatform {
   async fly(args, options) { return this.command('fly', args, options); }
   async preflight(spec) {
     await this.fly(['auth','whoami']);
-    this.sprites = new SpritesCLIAPI({ org: spec.org, spriteBin: 'sprite' }, AbortSignal.timeout(60 * 60_000));
+    this.sprites = new SpritesCLIAPI({ org: spec.org, flyBin: 'fly' }, AbortSignal.timeout(60 * 60_000));
     const result = await this.sprites.request('GET','/organization');
     if (result.organization?.slug !== spec.org || !result.organization?.sprites_enabled) throw new ProviderError('Sprites is not enabled in the selected organization');
   }
@@ -114,8 +114,8 @@ export class FlyPlatform {
     const prefix = `${spec.provider}-`;
     // The parent's authentication format, not the guest runtime, selects the
     // token API contract, and each contract rejects the other's fields. A
-    // macaroon parent mints an action-restricted child. An opaque parent (the
-    // saved CLI login) answers that request with HTTP 400, minting nothing, and
+    // macaroon parent mints an action-restricted child. An opaque parent
+    // answers that request with HTTP 400, minting nothing, and
     // takes the equivalent prefix/expiry policy restrictions instead.
     let value;
     let usedPolicy = false;

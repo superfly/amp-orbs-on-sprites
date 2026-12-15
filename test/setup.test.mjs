@@ -11,19 +11,19 @@ const token='aop_live_hidden_test';
 const spec={org:'example',app:'amp-example',provider:'amp-test',region:'ord'};
 function fixture(){
   const events=[],logs=[];
-  let fly=false,sprites=false,submitted;
+  let fly=false,sprites=true,submitted;
   const connection={
     ensureTools:async()=>events.push('tools'),flyConnected:async()=>fly,
     flyLogin:async mode=>{events.push(`fly-${mode}`);fly=true;},
     organizations:async()=>[{name:'Example',slug:'example'},{name:'Other',slug:'other'}],
-    spritesConnected:async org=>{assert.equal(org,'example');return sprites;},
-    spritesLogin:async org=>{events.push(`sprites-${org}`);sprites=true;},
+    // flyctl reaches Sprites with the Fly login, so access follows that login.
+    spritesConnected:async org=>{assert.equal(org,'example');events.push(`sprites-${org}`);return fly && sprites;},
   };
   const ui={log:s=>logs.push(s),choose:async()=>0,ask:async()=>spec.app,secret:async()=>{events.push('token-prompt');return token;},confirm:async()=>true};
   const run=async input=>{submitted=input;events.push('provision');return {spec:input.spec};};
-  return {connection,ui,run,logs,events,get submitted(){return submitted;},connect:()=>{fly=true;sprites=true;}};
+  return {connection,ui,run,logs,events,get submitted(){return submitted;},connect:()=>{fly=true;},noSprites:()=>{sprites=false;}};
 }
-test('guides login, organization selection, Sprite authorization, and automatic Amp provider creation',async()=>{
+test('guides login, organization selection, Sprites access check, and automatic Amp provider creation',async()=>{
   const f=fixture();await setupFlow({...f,options:{provider:'amp-test'}});
   assert.deepEqual(f.events,['tools','fly-login','sprites-example','provision']);
   assert.deepEqual(f.submitted.spec,spec);assert.equal(f.submitted.ampToken,undefined);
@@ -44,6 +44,11 @@ test('existing installation reuses its credentials without requiring the token a
 test('unknown org is rejected before Sprite authorization or provisioning',async()=>{
   const f=fixture();await assert.rejects(setupFlow({...f,options:{org:'no-access'}}),/not available/);
   assert.ok(!f.events.some(e=>e.startsWith('sprites-')));assert.ok(!f.events.includes('provision'));
+});
+test('missing Sprites access stops before provisioning and names the flyctl requirement',async()=>{
+  const f=fixture();f.connect();f.noSprites();
+  await assert.rejects(setupFlow({...f,options:{org:'example'}}),/flyctl to v0\.5\.34/);
+  assert.ok(!f.events.includes('provision'));
 });
 test('declining the cost review does not provision resources',async()=>{
   const f=fixture();f.ui.confirm=async()=>false;

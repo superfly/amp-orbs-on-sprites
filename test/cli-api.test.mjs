@@ -4,9 +4,9 @@ import { cliFetch } from '../src/cli-api.mjs';
 import { SpritesAPI } from '../src/api.mjs';
 
 test('saved-login transport uses stdin for secrets and isolates child credentials', async () => {
-  const transport = cliFetch({ org: 'alex-ezell', spriteBin: 'sprite' }, (binary, args, options, callback) => {
-    assert.equal(binary, 'sprite');
-    assert.deepEqual(args.slice(0, 4), ['-o', 'alex-ezell', 'api', '/v1/sprites/test/services/bootstrap']);
+  const transport = cliFetch({ org: 'alex-ezell', flyBin: 'fly' }, (binary, args, options, callback) => {
+    assert.equal(binary, 'fly');
+    assert.deepEqual(args.slice(0, 5), ['sprites', 'api', '-o', 'alex-ezell', '/v1/sprites/test/services/bootstrap']);
     assert.ok(args.includes('Sprites-Api-Version: 2026-12-01'));
     assert.ok(args.includes('@-'));
     assert.ok(args.every(v => !v.includes('orb-secret')));
@@ -23,7 +23,7 @@ test('saved-login transport uses stdin for secrets and isolates child credential
 
 test('saved-login transport preserves 404 and 204 semantics', async () => {
   for (const status of [404, 204]) {
-    const transport = cliFetch({ org: 'test', spriteBin: 'sprite' }, (_, args, options, callback) => ({
+    const transport = cliFetch({ org: 'test', flyBin: 'fly' }, (_, args, options, callback) => ({
       stdin: { on() {}, end() { callback(null, `\n__FLY_AMP_HTTP__${status} `); } },
     }));
     const api = new SpritesAPI('', new AbortController().signal, transport);
@@ -32,7 +32,7 @@ test('saved-login transport preserves 404 and 204 semantics', async () => {
 });
 
 test('CLI failures suppress raw output', async () => {
-  const transport = cliFetch({ org: 'test', spriteBin: 'sprite' }, (_, args, options, callback) => ({
+  const transport = cliFetch({ org: 'test', flyBin: 'fly' }, (_, args, options, callback) => ({
     stdin: { on() {}, end() { callback(new Error('secret-token'), 'secret-token'); } },
   }));
   await assert.rejects(transport('https://api.sprites.dev/v1/sprites', { method: 'GET' }), e => !e.message.includes('secret-token'));

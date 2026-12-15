@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { ProviderError } from './api.mjs';
 
@@ -24,7 +23,7 @@ export function configuration(env) {
     name: `${provider}-${hash(orbId).slice(0, 32)}`,
     org: required(env, 'SPRITE_ORG'), token: env.SPRITE_TOKEN || undefined,
     stateDir: resolve(required(env, 'SPRITES_STATE_DIR')),
-    spriteBin: env.SPRITE_BIN || 'sprite',
+    flyBin: env.FLY_BIN || 'fly',
     snapshot: Boolean(env.ORB_SNAPSHOT_ID),
   };
   if (operation === 'spawn') {
@@ -88,7 +87,7 @@ async function saveRecord(path, value) {
   await rename(temporary, path);
 }
 
-export async function prepareSprite(config, signal) {
+export async function prepareSprite(config, api) {
   const prepareScript = await readFile(new URL('../bootstrap/prepare.sh', import.meta.url), 'utf8');
   const runner = await readFile(new URL('../bootstrap/run.sh', import.meta.url), 'utf8');
   const skill = await readFile(new URL('../bootstrap/sprite-connectors-skill.md', import.meta.url), 'utf8');
@@ -96,34 +95,27 @@ export async function prepareSprite(config, signal) {
   // Amp in the Orb does not read /.fly/AGENTS.md, so this skill tells it about the connector gateway.
   const skillDir = '/home/user/.config/amp/skills/sprite-connectors';
   const script = `${prepareScript}\nrunner_tmp=$(mktemp)\ncat >"$runner_tmp" <<'AMP_SPRITES_RUNNER'\n${runner}\nAMP_SPRITES_RUNNER\ninstall -m 0755 "$runner_tmp" /usr/local/bin/amp-orb-bootstrap\ncat >"$runner_tmp" <<'AMP_SPRITES_SKILL'\n${skill}\nAMP_SPRITES_SKILL\ninstall -d -m 0755 -o user -g user /home/user/.config /home/user/.config/amp /home/user/.config/amp/skills ${skillDir}\ninstall -m 0644 -o user -g user "$runner_tmp" ${skillDir}/SKILL.md\nprintf '%s' '${identity}' | base64 -d >"$runner_tmp"\ninstall -m 0644 "$runner_tmp" /etc/amp-orb-identity.json\nrm -f "$runner_tmp"\n`;
-  await new Promise((accept, reject) => {
-    // In particular do not inherit AMP_ORB_PROVIDER_TOKEN or ORB_TOKEN.
-    const child = spawn(config.spriteBin, [
-      '-o', config.org, '-s', config.name, 'exec', '--no-port-forward', '--',
-      'sudo', '-n', 'timeout', '--kill-after=5s', '220s', 'bash', '-se', '--', config.binaryUrl, config.binarySha,
-    ], {
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, SPRITE_TOKEN: config.token },
-      stdio: ['pipe', 'ignore', 'ignore'], signal, killSignal: 'SIGKILL',
-    });
-    child.once('error', () => reject(new ProviderError('Cannot execute Sprite preparation')));
-    child.once('close', code => code === 0 ? accept() : reject(new ProviderError('Sprite preparation failed; check bootstrap prerequisites and binary checksum')));
-    child.stdin.on('error', () => {});
-    child.stdin.end(script);
-  });
+  // Exec has no stdin and caps each argument near 8 KiB, so the script travels
+  // base64-encoded across several arguments and is piped to bash on the Sprite.
+  const encoded = Buffer.from(script).toString('base64');
+  const chunks = encoded.match(/.{1,8000}/g);
+  await spriteExec(api, config.name, [
+    'sudo', '-n', 'timeout', '--kill-after=5s', '220s', 'bash', '-c',
+    'set -o pipefail; printf %s "${@:3}" | base64 -d | bash -se -- "$1" "$2"', 'bash', config.binaryUrl, config.binarySha, ...chunks,
+  ], 230_000, 'Sprite preparation failed; check bootstrap prerequisites and binary checksum');
 }
 
-export async function releaseSpriteHold(config, signal) {
-  await new Promise((accept, reject) => {
-    const child = spawn(config.spriteBin, [
-      '-o', config.org, '-s', config.name, 'exec', '--no-port-forward', '--',
-      'sudo', '-n', '-H', '-u', 'user', '/.sprite/bin/sprite-env', 'keep-awake', '--release',
-    ], {
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, SPRITE_TOKEN: config.token },
-      stdio: 'ignore', signal, timeout: 15_000, killSignal: 'SIGKILL',
-    });
-    child.once('error', () => reject(new ProviderError('Cannot release Sprite activity hold')));
-    child.once('close', code => code === 0 ? accept() : reject(new ProviderError('Sprite activity hold release failed; retry pause')));
-  });
+export async function releaseSpriteHold(config, api) {
+  await spriteExec(api, config.name, [
+    'sudo', '-n', '-H', '-u', 'user', '/.sprite/bin/sprite-env', 'keep-awake', '--release',
+  ], 15_000, 'Sprite activity hold release failed; retry pause');
+}
+
+// Output is discarded: it can echo remote errors that must not reach logs.
+async function spriteExec(api, name, argv, timeout, failure) {
+  const events = await api.request('POST', `/sprites/${name}/exec`,
+    { argv, stream: false, timeout_ms: timeout, max_output_bytes: 1024 }, { timeout: timeout + 10_000 });
+  if (!Array.isArray(events) || events.at(-1).exit_status !== 0) throw new ProviderError(failure);
 }
 
 export async function dispatch(config, api, {
@@ -204,7 +196,7 @@ export async function dispatch(config, api, {
       if (sprite && !record.paused) {
         await stopBootstrap(api, path, sleep);
         // Sprites 2 may terminate the service group before its shell trap completes.
-        await release(c, signal);
+        await release(c, api);
         await saveRecord(recordPath, { ...record, paused: true });
       }
       // No suspend call, wake-inducing poll, checkpoint, or disk deletion.
@@ -228,7 +220,7 @@ export async function dispatch(config, api, {
     await saveRecord(recordPath, record);
     await stopBootstrap(api, path, sleep);
     await prepare({ ...c, identity: { provider: c.provider, org: c.org, orbId: c.orbId, name: c.name,
-      spriteId: record.id, generation: record.generation, threadID: threadForOrb(c.orbId) } }, signal);
+      spriteId: record.id, generation: record.generation, threadID: threadForOrb(c.orbId) } }, api);
     const definition = {
       cmd: '/usr/bin/sudo',
       args: ['-n', '-H', '-u', 'user', '--preserve-env=ORB_TOKEN,AMP_URL', '--', '/usr/local/bin/amp-orb-bootstrap'],

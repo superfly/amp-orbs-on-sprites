@@ -8,7 +8,7 @@ npm run check
 shellcheck setup bootstrap/*.sh
 ```
 
-The tests use mock Sprites responses and a local fake `sprite` executable. They
+The tests use mock Sprites responses and a stubbed `fly` transport. They
 need no credentials, network access, cloud resources, or third-party packages.
 They cover:
 
@@ -18,7 +18,7 @@ They cover:
 - Private URL settings, unsupported snapshots, rejected types and bad configuration.
 - Header authentication, redirect refusal, 404 versus authentication errors,
   response limits, truncated/error streams, and split UTF-8 stream chunks.
-- Preparation argv/stdin, remote timeout, and exclusion of Amp credentials.
+- Preparation through exec arguments, remote timeout, and exclusion of Amp credentials.
 - Verified Amp installation, cache integrity, activity-hold renewal and cleanup.
 - Sprites 2 service schema and refusal to bootstrap the legacy/default runtime.
 - Automatic personal/workspace provider creation, login, cached CLI upgrade,
@@ -50,7 +50,7 @@ manual checks below against the target runtime.
 ## Manual integration checks
 
 Use a dedicated provider, organization prefix, and disposable repository. Record
-Amp CLI version, Sprite CLI version/build, Sprite environment version, binary
+Amp CLI version, flyctl version, Sprite environment version, binary
 digest, and the returned Sprite ID without recording tokens.
 
 1. **Provision:** Start a real Amp thread through the provider. Confirm one Sprite

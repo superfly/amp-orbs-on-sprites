@@ -12,18 +12,18 @@ export class SpritesAPI {
     this.signal = signal;
     this.fetch = fetchImpl;
   }
-  async request(method, path, body, { missing = false } = {}) {
+  async request(method, path, body, { missing = false, timeout = 45_000 } = {}) {
     let response;
     try {
       response = await this.fetch(`https://api.sprites.dev/v1${path}`, {
-        method, redirect: 'error',
+        method, redirect: 'error', timeout,
         headers: {
           Authorization: `Bearer ${this.token}`,
           'Content-Type': 'application/json',
           'Sprites-Api-Version': SPRITES_API_VERSION,
         },
         body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.any([this.signal, AbortSignal.timeout(45_000)]),
+        signal: AbortSignal.any([this.signal, AbortSignal.timeout(timeout)]),
       });
     } catch { throw new ProviderError('Sprites request failed or timed out; inspect resource state before retrying'); }
     if (missing && response.status === 404) { await response.body?.cancel(); return null; }
@@ -49,7 +49,8 @@ export class SpritesAPI {
         const terminal = events.at(-1);
         const finished = terminal?.type === 'complete'
           || (terminal?.type === 'sprite' && typeof terminal.services === 'object')
-          || (terminal?.type === 'service' && terminal.name && terminal.action && terminal.result);
+          || (terminal?.type === 'service' && terminal.name && terminal.action && terminal.result)
+          || (terminal?.type === 'exec' && Number.isInteger(terminal.exit_status));
         if (events.some(e => e.type === 'error') || !finished) {
           throw new Error('incomplete operation');
         }

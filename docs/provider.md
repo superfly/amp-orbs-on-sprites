@@ -6,13 +6,13 @@ Run the commands below from the repository root.
 
 ## Start a local development provider
 
-Prerequisites: an organization with Sprites 2 enabled, Node.js 22+, and the [Sprite CLI](https://docs.fly.io/sprites/cli/installation).
+Prerequisites: an organization with Sprites 2 enabled, Node.js 22+, and [flyctl](https://fly.io/docs/flyctl/install/) v0.5.34 or later.
 There are no npm dependencies to install.
 
-1. Sign into the target Sprites organization if you have not already:
+1. Sign in to Fly.io if you have not already:
 
    ```sh
-   sprite login -o YOUR_ORG
+   fly auth login
    ```
 
 2. In [Amp Settings → Orbs](https://ampcode.com/settings/orbs), create a provider.
@@ -33,8 +33,9 @@ There are no npm dependencies to install.
 
 The launcher verifies Sprites access, downloads and checksum-verifies Amp from
 its official release source, caches it in `.tools/`, selects the matching Linux
-binary, and starts the provider. It reuses the Sprite CLI's saved login; you do
-not need to extract or copy a Sprites token. The organization is always explicit.
+binary, and starts the provider. Without `SPRITE_TOKEN`, it sends Sprites API
+requests through `fly sprites api`, which uses your Fly.io login; you do not need
+to extract or copy a Sprites token. The organization is always explicit.
 
 Keep the controller running. Select your provider in Amp's new-thread composer.
 The controller's provider token is sufficient; a separate Amp account login is
@@ -139,8 +140,8 @@ The start command reads `.env.local` and the process environment:
 | `AMP_ORB_PROVIDER_TOKEN` | Required Amp provider credential. |
 | `SPRITES_PROVIDER_ID` | Stable Sprite prefix; defaults to `mcp-amp`. Use a distinct value for each provider in an org. |
 | `SPRITES_STATE_DIR` | Persistent controller state; defaults to this repository's `.state/`. |
-| `SPRITE_BIN` | Sprite executable path; defaults to `sprite` on PATH. |
-| `SPRITE_TOKEN` | Optional for unattended hosts; otherwise use the saved Sprite login. |
+| `FLY_BIN` | flyctl executable path; defaults to `fly` on PATH. |
+| `SPRITE_TOKEN` | Optional for unattended hosts; otherwise flyctl's Fly.io login is used. |
 | `SPRITES_AMP_VERSION` | Optional exact Amp release for the controller and new Sprites. Otherwise the controller installs latest once and reuses the verified cache (the hosted image ships a fixed controller release), and each spawn gives the Sprite the latest Linux release, looked up at most hourly. If the lookup fails, the spawn uses the last release found, or the controller's release if none was, and the lookup is not retried for five minutes. |
 
 Hosted setup generates a provider prefix unless you supply one. Do not change a

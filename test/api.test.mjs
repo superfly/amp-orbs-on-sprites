@@ -62,10 +62,11 @@ test('current runtime accepts final sprite/service confirmations but rejects arb
   for (const event of [
     { type: 'sprite', services: { bootstrap: { desired_state: 'running' } } },
     { type: 'service', name: 'bootstrap', action: 'stop', result: { status: 'stopped' } },
+    { type: 'exec', exit_status: 1 },
   ]) {
     assert.deepEqual(await api(new Response(JSON.stringify(event)+'\n', { headers })).request('PUT','/x'), [event]);
   }
-  for (const event of [{ type: 'sprite' }, { type: 'service', name: 'bootstrap' }, { type: 'info' }]) {
+  for (const event of [{ type: 'sprite' }, { type: 'service', name: 'bootstrap' }, { type: 'info' }, { type: 'exec' }]) {
     await assert.rejects(api(new Response(JSON.stringify(event)+'\n', { headers })).request('PUT','/x'));
   }
 });

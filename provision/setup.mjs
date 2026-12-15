@@ -22,8 +22,8 @@ const help=`Usage: ./setup [--org SLUG] [--app NAME] [--provider PREFIX] [--regi
        ./setup --rotate-credential [--org SLUG] [--app NAME] [--yes]
        ./setup --destroy [--org SLUG] [--app NAME]
 
-Guides Fly/Sprites login and Amp provider setup, builds on Fly, and deploys one
-hosted dispatcher. Requires Node.js 22+. Fly/Sprite CLIs and a verified Amp CLI
+Guides Fly login and Amp provider setup, builds on Fly, and deploys one
+hosted dispatcher. Requires Node.js 22+. flyctl (v0.5.34+) and a verified Amp CLI
 can be installed in this checkout. No Docker or token copy/paste is required.
 
 Rerun to resume/check an installation. --rebuild deploys the current source.
@@ -107,7 +107,7 @@ try {
     try {await execute(name,['--help'],{env:process.env,timeout:10_000});return;}
     catch(error){if(error.code!=='ENOENT')throw new ProviderError(`${name} is installed but cannot run. Repair it and rerun ./setup.`);}
     if(!options.yes && !await ui.confirm(`Install the ${name} CLI in this checkout?`))throw new ProviderError(`${name} is required. Install it and rerun ./setup.`);
-    const url=name==='fly'?'https://fly.io/install.sh':'https://sprites.dev/install.sh';
+    const url='https://fly.io/install.sh';
     const response=await fetch(url,{signal:AbortSignal.timeout(30_000)});
     if(!response.ok || !response.url.startsWith('https:'))throw new ProviderError(`Could not download the official ${name} installer.`);
     const content=await response.text();
@@ -115,11 +115,11 @@ try {
     const directory=join(root,'.tools');await mkdir(directory,{recursive:true,mode:0o700});
     const path=join(directory,`install-${name}.sh`);await writeFile(path,content,{mode:0o700});
     ui.log(`Installing ${name} from its official distribution…`);
-    await interactive('sh',[path,...(name==='sprite'?['--bin-dir',join(directory,'bin')]:[])],{...childEnvironment(),FLYCTL_INSTALL:join(directory,'fly')});
+    await interactive('sh',[path],{...childEnvironment(),FLYCTL_INSTALL:join(directory,'fly')});
     await execute(name,['--help'],{env:process.env,timeout:10_000});
   }
   const connection={
-    ensureTools:async()=>{await installTool('fly');await installTool('sprite');},
+    ensureTools:()=>installTool('fly'),
     flyConnected:async()=>{try{await platform.fly(['auth','whoami']);return true;}catch{return false;}},
     flyLogin:async mode=>{ui.log('Complete Fly sign-in in the browser; the CLI will show a link if it cannot open one.');await interactive('fly',['auth',mode]);},
     async organizations() {
@@ -132,11 +132,10 @@ try {
     },
     async spritesConnected(org) {
       try {
-        const api=new SpritesCLIAPI({org,spriteBin:'sprite'},AbortSignal.timeout(45_000));
+        const api=new SpritesCLIAPI({org,flyBin:'fly'},AbortSignal.timeout(45_000));
         const data=await api.request('GET','/organization');return data.organization?.slug===org && data.organization?.sprites_enabled===true;
       }catch{return false;}
     },
-    spritesLogin:org=>interactive('sprite',['login','-o',org]),
   };
   const installations=[];
   const base=join(root,'.state','installations');
