@@ -7,10 +7,10 @@ state, and the reusable `provision()` operation for infrastructure changes.
 ## Run from a checkout
 
 Requires macOS/Linux (or WSL), Node.js 22+, and Sprites 2 access. Run `./setup`.
-Missing Fly and Sprite CLIs can be installed into `.tools/` using their official
-installers, without editing shell profiles. The user signs in or signs up with
-Fly, selects an organization using its real slug, authorizes Sprites if needed,
-and chooses an Amp provider name and personal/workspace scope. After the review,
+A missing flyctl can be installed into `.tools/` using its official installer,
+without editing shell profiles; an installed one must be v0.5.34 or later. The
+user signs in or signs up with Fly, selects an organization using its real slug
+(Sprites requests use that Fly.io login through `fly sprites api`), and chooses an Amp provider name and personal/workspace scope. After the review,
 setup installs a checksum-verified Amp CLI into `.tools/setup-amp/`, guides normal
 Amp login if needed, and runs `amp orb provider create NAME` (with
 `--workspace NAMESPACE` for workspace providers). It then runs
@@ -33,7 +33,7 @@ Automatic creation currently targets `https://ampcode.com` only.
 For existing providers, the token may still come from `AMP_ORB_PROVIDER_TOKEN`
 or a private ignored `.env.local`, which skips automatic creation. No token is
 passed through command arguments, inherited by child processes (CLI installers,
-`fly`, `sprite`, `amp`), or written to the installation journal. On rerun, a completed installation reuses its staged
+`fly`, `amp`), or written to the installation journal. On rerun, a completed installation reuses its staged
 credentials without needing the original Amp token locally.
 
 `--org`, `--app`, `--provider`, and `--region` preselect choices. Region defaults

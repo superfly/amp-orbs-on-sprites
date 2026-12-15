@@ -24,7 +24,7 @@ status('starting');
 try {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === '--help') {
-    console.log('Usage: npm start -- --org <organization>\nReads AMP_ORB_PROVIDER_TOKEN from .env.local or the environment. Reuses the Sprite CLI login.');
+    console.log('Usage: npm start -- --org <organization>\nReads AMP_ORB_PROVIDER_TOKEN from .env.local or the environment. Uses SPRITE_TOKEN, or your flyctl login.');
     process.exit(0);
   }
   if (args.length !== 2 || args[0] !== '--org' || !/^[a-z0-9][a-z0-9-]*$/.test(args[1])) {
@@ -50,16 +50,16 @@ try {
   await handle.writeFile(JSON.stringify({ pid: process.pid, org, provider }));
   await handle.close();
 
-  const config = { org, spriteBin: process.env.SPRITE_BIN || 'sprite', token: process.env.SPRITE_TOKEN };
+  const config = { org, flyBin: process.env.FLY_BIN || 'fly', token: process.env.SPRITE_TOKEN };
   const signal = AbortSignal.timeout(45_000);
   const api = config.token ? new SpritesAPI(config.token, signal) : new SpritesCLIAPI(config, signal);
   try { await api.request('GET', '/sprites?max_results=1'); }
-  catch { throw new ProviderError(`Sprites access failed. Install the Sprite CLI and run: sprite login -o ${org}`); }
+  catch { throw new ProviderError('Sprites access failed. Set SPRITE_TOKEN, or install flyctl v0.5.34 or later and run: fly auth login'); }
   const release = await ensureAmp(join(root, '.tools'), { version: process.env.SPRITES_AMP_VERSION });
   console.log(`Starting Orb provider for ${org}; Sprite prefix ${provider}-. Keep this controller running.`);
   const env = { PATH: process.env.PATH, HOME: process.env.HOME,
     AMP_ORB_PROVIDER_TOKEN: token, SPRITE_ORG: org, SPRITES_PROVIDER_ID: provider,
-    SPRITES_STATE_DIR: stateDir, SPRITES_NATIVE_BASE: '1', SPRITE_BIN: config.spriteBin,
+    SPRITES_STATE_DIR: stateDir, SPRITES_NATIVE_BASE: '1', FLY_BIN: config.flyBin,
     SPRITES_AMP_BINARY_URL: release.linux.url, SPRITES_AMP_BINARY_SHA256: release.linux.sha256 };
   if (config.token) env.SPRITE_TOKEN = config.token;
   // Without an operator pin, each spawn may replace the release above with the latest one.

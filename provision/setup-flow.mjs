@@ -36,11 +36,7 @@ export async function setupFlow({options={},env={},ui,connection,installations=[
   }
   if(!org || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(org.slug) || org.slug==='personal')throw new ProviderError('Could not resolve the real organization slug.');
   ui.log(`Organization: ${safe(org.slug)}`);
-  if(!await connection.spritesConnected(org.slug)) {
-    ui.log('Authorize Sprites for this organization in the browser window opened by its CLI.');
-    await connection.spritesLogin(org.slug);
-    if(!await connection.spritesConnected(org.slug))throw new ProviderError('Sprites access is not ready. Complete Sprites activation for this organization and rerun ./setup.');
-  }
+  if(!await connection.spritesConnected(org.slug))throw new ProviderError('Sprites access is not ready. Update flyctl to v0.5.34 or later (fly version upgrade), make sure Sprites is enabled for this organization, and rerun ./setup.');
   ui.log('Connected to Sprites. This provider requires Sprites 2 access.');
   const candidates=installations.filter(i=>i.spec.org===org.slug);
   let existing=options.app?candidates.find(i=>i.spec.app===options.app):undefined;
