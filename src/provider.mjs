@@ -29,6 +29,8 @@ export function configuration(env) {
   if (operation === 'spawn') {
     if (env.SPRITES_NATIVE_BASE !== '1') throw new ProviderError('Set SPRITES_NATIVE_BASE=1 to acknowledge the native Sprite base instead of ORB_IMAGE');
     if (env.ORB_TYPE && env.ORB_TYPE !== 'native') throw new ProviderError('Unsupported ORB_TYPE; configure no types or only native');
+    config.maxRamGb = Number(env.SPRITES_MAX_RAM_GB || 8);
+    if (!(config.maxRamGb > 0 && config.maxRamGb <= 32)) throw new ProviderError('SPRITES_MAX_RAM_GB must be positive and at most 32');
     config.orbToken = required(env, 'ORB_TOKEN');
     config.ampUrl = env.AMP_URL || 'https://ampcode.com';
     config.binaryUrl = required(env, 'SPRITES_AMP_BINARY_URL');
@@ -206,7 +208,7 @@ export async function dispatch(config, api, {
     if (sprite && record?.retirement) throw new ProviderError('Retirement is unresolved; confirm deletion before resuming this Orb');
     if (!sprite) {
       // Omit url_settings so restricted tokens can create Sprites; Sprites defaults new Sprites to private.
-      sprite = await api.request('POST', '/sprites', { name: c.name });
+      sprite = await api.request('POST', '/sprites', { name: c.name, config: { max_ram_gb: c.maxRamGb } });
       if (Array.isArray(sprite)) sprite = sprite.find(event => event.type === 'sprite');
       if (sprite?.data?.id) sprite = sprite.data;
       if (!sprite?.id || sprite.organization !== c.org || sprite.name !== c.name) throw new ProviderError('Unexpected Sprite creation identity; inspect before retrying');

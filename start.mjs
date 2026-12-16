@@ -62,6 +62,7 @@ try {
     SPRITES_STATE_DIR: stateDir, SPRITES_NATIVE_BASE: '1', FLY_BIN: config.flyBin,
     SPRITES_AMP_BINARY_URL: release.linux.url, SPRITES_AMP_BINARY_SHA256: release.linux.sha256 };
   if (config.token) env.SPRITE_TOKEN = config.token;
+  if (process.env.SPRITES_MAX_RAM_GB) env.SPRITES_MAX_RAM_GB = process.env.SPRITES_MAX_RAM_GB;
   // Without an operator pin, each spawn may replace the release above with the latest one.
   if (!process.env.SPRITES_AMP_VERSION) env.SPRITES_AMP_FOLLOW_LATEST = '1';
   const child = spawn(release.binary, ['orb', 'provider', join(root, 'dispatch.mjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] });

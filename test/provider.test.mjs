@@ -58,11 +58,17 @@ test('spawn reuses one Sprite and replaces bootstrap with a fresh token', async 
   assert.equal(f.api.service.process.argv[0], '/usr/bin/sudo');
   assert.ok(f.api.service.process.argv.includes('user'));
   assert.equal(f.api.service.http_port, undefined);
-  assert.deepEqual(f.api.calls.find(c => c.path === '/sprites').body, { name: f.api.sprite.name });
+  assert.deepEqual(f.api.calls.find(c => c.path === '/sprites').body, { name: f.api.sprite.name, config: { max_ram_gb: 8 } });
   assert.ok(f.logs.every(s => !s.includes('secret')));
   const files = await readdir(join(f.dir, 'test'));
   const saved = await readFile(join(f.dir, 'test', files[0]), 'utf8');
   assert.ok(!saved.includes('secret'));
+});
+
+test('spawn sends the configured RAM limit as a number', async t => {
+  const f = await fixture(t);
+  await f.run({ SPRITES_MAX_RAM_GB: '12.5' });
+  assert.equal(f.api.calls.find(c => c.path === '/sprites').body.config.max_ram_gb, 12.5);
 });
 
 test('pause stops bootstrap once, retains disk, and lets Sprites idle', async t => {
@@ -205,6 +211,7 @@ test('invalid configuration fails before any resources are touched', () => {
   for (const override of [
     { ORB_OPERATION: 'destroy-all' }, { ORB_TOKEN: '' }, { SPRITE_ORG: '' },
     { SPRITES_PROVIDER_ID: '../bad' }, { SPRITES_NATIVE_BASE: '' }, { ORB_TYPE: 'gpu' },
+    { SPRITES_MAX_RAM_GB: '0' }, { SPRITES_MAX_RAM_GB: '32.1' }, { SPRITES_MAX_RAM_GB: '8GB' },
     { SPRITES_AMP_BINARY_SHA256: 'bad' }, { SPRITES_AMP_BINARY_URL: 'http://example.com/amp' },
     { AMP_URL: 'https://name:secret@example.com' }, { SPRITES_AMP_BINARY_URL: 'https://example.com/?token=secret' },
   ]) assert.throws(() => configuration(environment('/tmp/state', override)));
