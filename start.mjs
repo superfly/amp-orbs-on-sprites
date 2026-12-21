@@ -53,8 +53,7 @@ try {
   const config = { org, flyBin: process.env.FLY_BIN || 'fly', token: process.env.SPRITE_TOKEN };
   const signal = AbortSignal.timeout(45_000);
   const api = config.token ? new SpritesAPI(config.token, signal) : new SpritesCLIAPI(config, signal);
-  try { await api.request('GET', '/sprites?max_results=1'); }
-  catch { throw new ProviderError('Sprites access failed. Set SPRITE_TOKEN, or install flyctl v0.5.34 or later and run: fly auth login'); }
+  await api.checkOrganization(org);
   const release = await ensureAmp(join(root, '.tools'), { version: process.env.SPRITES_AMP_VERSION });
   console.log(`Starting Orb provider for ${org}; Sprite prefix ${provider}-. Keep this controller running.`);
   const env = { PATH: process.env.PATH, HOME: process.env.HOME,

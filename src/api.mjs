@@ -12,6 +12,13 @@ export class SpritesAPI {
     this.signal = signal;
     this.fetch = fetchImpl;
   }
+  async checkOrganization(org) {
+    // Scoped credentials can list their own Sprites but not read /organization.
+    const listing = await this.request('GET', '/sprites?max_results=1');
+    if (listing?.org?.name !== org) {
+      throw new ProviderError('Cannot confirm the Sprites organization. Check the organization slug and token before starting the dispatcher.');
+    }
+  }
   async request(method, path, body, { missing = false, timeout = 45_000 } = {}) {
     let response;
     try {
