@@ -11,12 +11,13 @@ docker build --platform linux/amd64 --target dispatcher -t "$image" .
 docker run --rm --entrypoint node "$image" start.mjs --help
 ```
 
-After release approval, push that tag with package write access. On the first
-release, make the package public. Check the digest without registry credentials:
+After release approval, run **Publish dispatcher image** in GitHub Actions
+on `main`. It tags the image with the full commit SHA and writes the pinned
+reference to the run summary. On the first release, make the package public.
+Check the exact reference from the summary without registry credentials:
 
 ```sh
-docker push "$image"
-DOCKER_CONFIG=$(mktemp -d) docker buildx imagetools inspect "$image"
+DOCKER_CONFIG=$(mktemp -d) docker buildx imagetools inspect '<reference from summary>'
 ```
 
 Copy the full `image:tag@sha256:…` reference into `amp-orbs-on-sprites/fly.toml`
