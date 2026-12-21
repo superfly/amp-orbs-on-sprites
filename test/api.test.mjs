@@ -5,6 +5,12 @@ import { SpritesAPI, ApiError } from '../src/api.mjs';
 function api(response) {
   return new SpritesAPI('secret', new AbortController().signal, async () => response);
 }
+test('startup verifies the organization even when the restricted Sprite list is empty', async () => {
+  for (const org of [{ name: 'other' }, { name: null }, undefined]) {
+    await assert.rejects(api(Response.json({ org, sprites: [] })).checkOrganization('team'), /Cannot confirm/);
+  }
+  await api(Response.json({ org: { name: 'team' }, sprites: [] })).checkOrganization('team');
+});
 test('auth uses headers and mutations reject redirects', async () => {
   const client = new SpritesAPI('test-token', new AbortController().signal, async (url, options) => {
     assert.equal(url, 'https://api.sprites.dev/v1/sprites');
